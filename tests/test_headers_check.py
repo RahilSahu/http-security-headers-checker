@@ -44,6 +44,37 @@ class AnalyseTests(unittest.TestCase):
         disclosure = next(c for c in report.checks if c.header == "Information disclosure")
         self.assertEqual(disclosure.status, "warn")
 
+    def test_cookie_without_flags_warns(self):
+        report = analyse("https://example.com", "https://example.com", 200,
+                         GOOD_HEADERS, ["session=abc123; Path=/"])
+        cookie = next(c for c in report.checks if c.header == "Cookie flags")
+        self.assertEqual(cookie.status, "warn")
+        self.assertIn("secure", cookie.detail)
+        self.assertIn("httponly", cookie.detail)
+        self.assertIn("samesite", cookie.detail)
+
+    def test_cookie_with_all_flags_passes(self):
+        report = analyse("https://example.com", "https://example.com", 200,
+                         GOOD_HEADERS,
+                         ["session=abc123; Path=/; Secure; HttpOnly; SameSite=Lax"])
+        cookie = next(c for c in report.checks if c.header == "Cookie flags")
+        self.assertEqual(cookie.status, "pass")
+
+    def test_one_bad_cookie_among_good_warns_and_names_it(self):
+        report = analyse("https://example.com", "https://example.com", 200,
+                         GOOD_HEADERS,
+                         ["good=1; Secure; HttpOnly; SameSite=Strict",
+                          "prefs=dark; Path=/; Secure; HttpOnly"])
+        cookie = next(c for c in report.checks if c.header == "Cookie flags")
+        self.assertEqual(cookie.status, "warn")
+        self.assertIn("prefs", cookie.detail)
+        self.assertNotIn("good is missing", cookie.detail)
+
+    def test_no_cookies_passes(self):
+        report = analyse("https://example.com", "https://example.com", 200, GOOD_HEADERS, [])
+        cookie = next(c for c in report.checks if c.header == "Cookie flags")
+        self.assertEqual(cookie.status, "pass")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,7 @@ for site owners who want a plain-language answer to "are my headers OK?"
 - Referrer-Policy
 - Permissions-Policy
 - Cross-Origin-Opener-Policy
+- Set-Cookie flags: Secure, HttpOnly and SameSite on every cookie
 - Information disclosure via Server version strings and X-Powered-By
 
 ## Usage

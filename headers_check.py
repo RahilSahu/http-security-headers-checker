@@ -50,7 +50,8 @@ def _get(headers: dict[str, str], name: str) -> str | None:
     return headers.get(name.lower())
 
 
-def analyse(url: str, final_url: str, status_code: int, headers: dict[str, str]) -> Report:
+def analyse(url: str, final_url: str, status_code: int, headers: dict[str, str],
+            set_cookies: list[str] | None = None) -> Report:
     """Pure analysis step, separated from the network so it can be tested."""
     report = Report(url=url, final_url=final_url, status_code=status_code)
     add = report.checks.append
@@ -124,6 +125,26 @@ def analyse(url: str, final_url: str, status_code: int, headers: dict[str, str])
     else:
         add(Check("Information disclosure", "pass", "No version-revealing headers found.", server))
 
+    cookies = set_cookies or []
+    if not cookies:
+        add(Check("Cookie flags", "pass", "No Set-Cookie headers set."))
+    else:
+        problems: list[str] = []
+        for raw in cookies:
+            parts = [p.strip() for p in raw.split(";")]
+            name = parts[0].split("=", 1)[0] or "cookie"
+            attrs = {p.split("=", 1)[0].strip().lower() for p in parts[1:] if p}
+            missing = [flag for flag in ("secure", "httponly", "samesite") if flag not in attrs]
+            if missing:
+                problems.append(f"{name} is missing: {', '.join(missing)}")
+        if problems:
+            add(Check("Cookie flags", "warn",
+                      "Session cookies should carry Secure, HttpOnly and SameSite. " +
+                      "; ".join(problems)))
+        else:
+            add(Check("Cookie flags", "pass",
+                      f"All {len(cookies)} cookie(s) carry Secure, HttpOnly and SameSite."))
+
     return report
 
 
@@ -134,10 +155,12 @@ def fetch(url: str, timeout: float = 15.0) -> Report:
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             headers = {k.lower(): v for k, v in response.headers.items()}
-            return analyse(url, response.geturl(), response.status, headers)
+            cookies = response.headers.get_all("Set-Cookie") or []
+            return analyse(url, response.geturl(), response.status, headers, cookies)
     except urllib.error.HTTPError as exc:  # an HTTP error still carries headers worth checking
         headers = {k.lower(): v for k, v in exc.headers.items()} if exc.headers else {}
-        return analyse(url, exc.geturl() or url, exc.code, headers)
+        cookies = exc.headers.get_all("Set-Cookie") or [] if exc.headers else []
+        return analyse(url, exc.geturl() or url, exc.code, headers, cookies)
 
 
 def print_report(report: Report) -> None:
