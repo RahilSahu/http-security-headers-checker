@@ -1,0 +1,37 @@
+# HTTP Security Headers Checker
+
+> A small, zero-dependency Python tool that checks a website for the HTTP security response headers that matter, explains what each missing header means, and gives the site a simple score out of 100.
+
+## What it checks
+
+- Content-Security-Policy, including whether script-src is weakened by unsafe-inline or unsafe-eval
+- Strict-Transport-Security, including a max-age under one year
+- X-Content-Type-Options: nosniff
+- Clickjacking protection (X-Frame-Options or CSP frame-ancestors)
+- Referrer-Policy, Permissions-Policy and Cross-Origin-Opener-Policy
+- Set-Cookie flags: Secure, HttpOnly and SameSite on every cookie
+- Information disclosure via Server version strings and X-Powered-By
+
+## Key features
+
+- A score out of 100 with a plain-language explanation for every failure
+- JSON output and CI-friendly exit codes (1 when any check fails), so it can run in scripts and pipelines
+- Sends a single normal GET request, the same as a browser visiting the page
+
+## Who it is for
+
+Site owners who want a plain-language answer to whether their headers are OK, and security engineers doing quick checks during web application assessments. Only scan sites you own or are authorised to test.
+
+## Tech stack
+
+Python 3.9 or newer, standard library only. License: MIT.
+
+## Links
+
+- Repository: https://github.com/RahilSahu/http-security-headers-checker
+
+## Author
+Rahil Sahu, Penetration Tester and Application Security Engineer (4.8 years, TeamLease RegTech). Expertise: application security, VAPT, cloud security (AWS and Azure), AI security and LLM security, API security, OWASP.
+- Portfolio: https://rahilsahu-portfolio.netlify.app
+- GitHub: https://github.com/RahilSahu
+- LinkedIn: https://www.linkedin.com/in/rahilsahu
